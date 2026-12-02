@@ -3,19 +3,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
-import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Stream
 import kotlin.io.path.bufferedReader
 import kotlin.io.path.readLines
 
-fun lineStream(path: Path): Stream<String> = Files.lines(path, StandardCharsets.UTF_8)
+fun lineStream(path: Path): Stream<String> = Files.lines(path, Charsets.UTF_8)
 
 fun lines(path: Path): List<String> = path.readLines(Charsets.UTF_8)
 
 fun chars(path: Path): List<Char> =
-    path.bufferedReader(StandardCharsets.UTF_8).use { reader ->
+    path.bufferedReader(Charsets.UTF_8).use { reader ->
         buildList {
             var code = reader.read()
             while (code != -1) {
@@ -26,16 +25,57 @@ fun chars(path: Path): List<Char> =
     }
 
 suspend fun <T, R> List<T>.mapChunksParallel(
-    chunkSize: Int,
+    workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     transform: suspend (List<T>) -> R
 ): List<R> {
-    require(chunkSize > 0) { "chunkSize must be positive, was $chunkSize" }
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (isEmpty()) return emptyList()
+
+    val workerCount = minOf(workers, size)
+    val chunkSize = (size + workerCount - 1) / workerCount
 
     return coroutineScope {
-        chunked(chunkSize)
-            .map { chunk -> async(dispatcher) { transform(chunk) } }
+        (0 until workerCount)
+            .map { worker ->
+                async(dispatcher) {
+                    val start = worker * chunkSize
+                    val end = minOf(start + chunkSize, size)
+                    transform(subList(start, end))
+                }
+            }
             .awaitAll()
+    }
+}
+
+suspend fun <T, R> List<T>.mapConsecutiveParallel(
+    workers: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    transform: suspend (T, T) -> R
+): List<R> {
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (size < 2) return emptyList()
+
+    val stepCount = size - 1
+    val workerCount = minOf(workers, stepCount)
+    val chunkSize = (stepCount + workerCount - 1) / workerCount
+
+    return coroutineScope {
+        (0 until workerCount)
+            .map { worker ->
+                async(dispatcher) {
+                    val start = worker * chunkSize
+                    val end = minOf(start + chunkSize, stepCount)
+                    buildList(end - start) {
+                        for (position in start until end)
+                            add(transform(this@mapConsecutiveParallel[position], this@mapConsecutiveParallel[position + 1]))
+                    }
+                }
+            }
+            .awaitAll()
+            .flatten()
     }
 }
 
