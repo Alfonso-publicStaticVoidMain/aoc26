@@ -24,6 +24,25 @@ fun chars(path: Path): List<Char> =
         }
     }
 
+suspend fun <T, R> Collection<T>.mapChunksParallel(
+    workers: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    transform: suspend (List<T>) -> R
+): List<R> {
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (isEmpty()) return emptyList()
+
+    val workerCount = minOf(workers, size)
+    val chunkSize = (size + workerCount - 1) / workerCount
+
+    return coroutineScope {
+        chunked(chunkSize)
+            .map { chunk -> async(dispatcher) { transform(chunk) } }
+            .awaitAll()
+    }
+}
+
 suspend fun <T, R> List<T>.mapChunksParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -49,6 +68,108 @@ suspend fun <T, R> List<T>.mapChunksParallel(
     }
 }
 
+suspend fun <T, R> Collection<T>.mapParallel(
+    workers: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    transform: suspend (T) -> R
+): List<R> {
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (isEmpty()) return emptyList()
+
+    val workerCount = minOf(workers, size)
+    val chunkSize = (size + workerCount - 1) / workerCount
+
+    return coroutineScope {
+        chunked(chunkSize)
+            .map { chunk ->
+                async(dispatcher) {
+                    ArrayList<R>(chunk.size).also { for (item in chunk) it.add(transform(item)) }
+                }
+            }
+            .awaitAll()
+            .flatten()
+    }
+}
+
+suspend fun <T, R> List<T>.mapParallel(
+    workers: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    transform: suspend (T) -> R
+): List<R> {
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (isEmpty()) return emptyList()
+
+    val workerCount = minOf(workers, size)
+    val chunkSize = (size + workerCount - 1) / workerCount
+
+    return coroutineScope {
+        (0 until workerCount)
+            .map { worker ->
+                async(dispatcher) {
+                    val start = worker * chunkSize
+                    val end = minOf(start + chunkSize, size)
+                    val slice = subList(start, end)
+                    ArrayList<R>(slice.size).also { for (item in slice) it.add(transform(item)) }
+                }
+            }
+            .awaitAll()
+            .flatten()
+    }
+}
+
+suspend fun <T, R> Collection<T>.flatMapParallel(
+    workers: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    transform: suspend (T) -> Iterable<R>
+): List<R> {
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (isEmpty()) return emptyList()
+
+    val workerCount = minOf(workers, size)
+    val chunkSize = (size + workerCount - 1) / workerCount
+
+    return coroutineScope {
+        chunked(chunkSize)
+            .map { chunk ->
+                async(dispatcher) {
+                    ArrayList<R>(chunk.size).also { for (item in chunk) it.addAll(transform(item)) }
+                }
+            }
+            .awaitAll()
+            .flatten()
+    }
+}
+
+suspend fun <T, R> List<T>.flatMapParallel(
+    workers: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    transform: suspend (T) -> Iterable<R>
+): List<R> {
+    require(workers > 0) { "workers must be positive, was $workers" }
+
+    if (isEmpty()) return emptyList()
+
+    val workerCount = minOf(workers, size)
+    val chunkSize = (size + workerCount - 1) / workerCount
+
+    return coroutineScope {
+        (0 until workerCount)
+            .map { worker ->
+                async(dispatcher) {
+                    val start = worker * chunkSize
+                    val end = minOf(start + chunkSize, size)
+                    val slice = subList(start, end)
+                    ArrayList<R>(slice.size).also { for (item in slice) it.addAll(transform(item)) }
+                }
+            }
+            .awaitAll()
+            .flatten()
+    }
+}
+
 suspend fun <T, R> List<T>.mapConsecutiveParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -68,9 +189,9 @@ suspend fun <T, R> List<T>.mapConsecutiveParallel(
                 async(dispatcher) {
                     val start = worker * chunkSize
                     val end = minOf(start + chunkSize, stepCount)
-                    buildList(end - start) {
+                    ArrayList<R>(end - start).also {
                         for (position in start until end)
-                            add(transform(this@mapConsecutiveParallel[position], this@mapConsecutiveParallel[position + 1]))
+                            it.add(transform(this@mapConsecutiveParallel[position], this@mapConsecutiveParallel[position + 1]))
                     }
                 }
             }
