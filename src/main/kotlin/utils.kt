@@ -8,30 +8,24 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Stream
 import kotlin.io.path.bufferedReader
+import kotlin.io.path.readLines
 
-fun openLineStream(path: Path): Stream<String> = Files.lines(path, StandardCharsets.UTF_8)
+fun lineStream(path: Path): Stream<String> = Files.lines(path, StandardCharsets.UTF_8)
 
-fun openLineSequence(path: Path): Sequence<String> = sequence {
+fun lines(path: Path): List<String> = path.readLines(Charsets.UTF_8)
+
+fun chars(path: Path): List<Char> =
     path.bufferedReader(StandardCharsets.UTF_8).use { reader ->
-        var line: String? = reader.readLine()
-        while (line != null) {
-            yield(line)
-            line = reader.readLine()
+        buildList {
+            var code = reader.read()
+            while (code != -1) {
+                add(code.toChar())
+                code = reader.read()
+            }
         }
     }
-}
 
-fun openCharSequence(path: Path): Sequence<Char> = sequence {
-    path.bufferedReader(StandardCharsets.UTF_8).use { reader ->
-        var code = reader.read()
-        while (code != -1) {
-            yield(code.toChar())
-            code = reader.read()
-        }
-    }
-}
-
-suspend fun <T, R> Sequence<T>.mapChunksParallel(
+suspend fun <T, R> List<T>.mapChunksParallel(
     chunkSize: Int,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     transform: suspend (List<T>) -> R
@@ -41,7 +35,6 @@ suspend fun <T, R> Sequence<T>.mapChunksParallel(
     return coroutineScope {
         chunked(chunkSize)
             .map { chunk -> async(dispatcher) { transform(chunk) } }
-            .toList()
             .awaitAll()
     }
 }

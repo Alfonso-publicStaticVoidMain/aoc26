@@ -1,43 +1,59 @@
 package day2
 
-import Edge
-import Graph
-import openCharSequence
+import chars
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlin.io.path.Path
 
-fun computeTotalDistance(colors: Sequence<Color>): Int {
+fun computeTotalDistance(colors: List<Color>): Int {
+    if (colors.isEmpty()) return 0
+
     var totalDistance = 0
-    var previousColor: Color = colors.first()
+    var currentColor: Color = colors.first()
 
     for (c in colors) {
-        totalDistance += Color.distance(previousColor, c)
-        previousColor = c
+        totalDistance += Color.distance(currentColor, c)
+        currentColor = c
     }
 
     return totalDistance
 }
 
-fun buildConnectivityGraph(colors: List<Color>): Graph<String> {
-    val vertices = colors.mapIndexed { index, color -> "${color}_$index" }
-    val edges = mutableListOf<Edge<String>>()
+suspend fun computeTotalDistanceParallel(
+    colors: List<Color>,
+    chunks: Int = Runtime.getRuntime().availableProcessors(),
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
+): Int {
+    if (colors.size < 2) return 0
+    val stepCount = colors.size - 1
+    val workerCount = minOf(chunks.coerceAtLeast(1), stepCount)
+    val chunkSize = (stepCount + workerCount - 1) / workerCount
 
-    for (i in colors.indices) {
-        val firstVertex = vertices[i]
-        for (j in colors.indices) if (i != j) {
-            val secondVertex = vertices[j]
-            edges.add(Edge(firstVertex, secondVertex, Color.distance(colors[i], colors[j])))
-            edges.add(Edge(secondVertex, firstVertex, Color.distance(colors[j], colors[i])))
-        }
+    return coroutineScope {
+        (0 until workerCount)
+            .map { worker ->
+                async(dispatcher) {
+                    val start = worker * chunkSize
+                    val end = minOf(start + chunkSize, stepCount)
+                    var partialSum = 0
+                    for (position in start until end) {
+                        partialSum += Color.distance(colors[position], colors[position + 1])
+                    }
+                    partialSum
+                }
+            }
+            .awaitAll()
+            .sum()
     }
-
-    return Graph(vertices, edges)
 }
 
-fun findMaximalDistance(input: Sequence<Color>, startingColor: Color): Int {
-    val remainingColors = input.toMutableList()
-    if (remainingColors.isEmpty()) return 0
-//    val result = mutableListOf<Color>()
+fun findMaximalDistance(colors: List<Color>, startingColor: Color): Int {
+    if (colors.isEmpty()) return 0
 
+    val remainingColors = colors.toMutableList()
     var totalDistance = 0
     var currentColor = startingColor
 
@@ -48,7 +64,6 @@ fun findMaximalDistance(input: Sequence<Color>, startingColor: Color): Int {
 
         totalDistance += distanceFromCurrent
         remainingColors.remove(bestColorNext)
-//        result.add(bestColorNext)
         currentColor = bestColorNext
     }
 
@@ -56,12 +71,8 @@ fun findMaximalDistance(input: Sequence<Color>, startingColor: Color): Int {
 }
 
 fun main() {
-    val inputSequence = openCharSequence(Path("src/main/kotlin/day2/input_day2.txt"))
-        .mapNotNull(Color::fromChar)
+    val inputSequence = chars(Path("src/main/kotlin/day2/input_day2.txt")).mapNotNull(Color::fromChar)
 
     println("Total distance travelled is ${computeTotalDistance(inputSequence)}")
-
-//    val testingInputsSequence = "groovyyoyo".split("").mapNotNull(Color::fromString).asSequence()
-
     println("Maximal distance that one could travel is: ${findMaximalDistance(inputSequence, Color.Red)}")
 }

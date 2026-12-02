@@ -1,13 +1,12 @@
 package day1
 
-import openLineSequence
+import lines
 import mapChunksParallel
 import mergeMapsToInt
 import kotlin.io.path.Path
 
 suspend fun main() {
-    val inputSequence: Sequence<Int> = openLineSequence(Path("src/main/kotlin/day1/input_day1.txt"))
-        .mapNotNull { it.toIntOrNull() }
+    val inputSequence: List<Int> = lines(Path("src/main/kotlin/day1/input_day1.txt")).mapNotNull { it.toIntOrNull() }
 
     val numbersToOccurrences: List<Pair<Int, Int>> = inputSequence
         .mapChunksParallel(4) { numberList ->
