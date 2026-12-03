@@ -6,6 +6,7 @@ import kotlinx.coroutines.awaitAll
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Stream
+import kotlin.collections.forEachIndexed
 import kotlin.io.path.bufferedReader
 import kotlin.io.path.readLines
 
@@ -237,3 +238,9 @@ inline fun <T> combineMapToDouble(first: Map<T, Double>, second: Map<T, Double>,
             if (containsKey(key)) put(key, combinator(get(key)!!, value))
             else put(key, value)
     }
+
+inline fun <T, R> printInputsOutputs(inputsOutputs: Map<T, R>, f: (T) -> R) {
+    inputsOutputs.entries.forEachIndexed { i, (input, expectedOutput) ->
+        println("$i:\nInput=\n$input\nOutput=${f(input)}\nExpected=$expectedOutput\n------------------------------")
+    }
+}
