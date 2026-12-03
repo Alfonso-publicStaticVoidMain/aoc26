@@ -10,6 +10,8 @@ import kotlin.collections.forEachIndexed
 import kotlin.io.path.bufferedReader
 import kotlin.io.path.readLines
 
+val ONE_OR_MORE_WHITESPACE_REGEX = Regex("\\s+")
+
 fun lineStream(path: Path): Stream<String> = Files.lines(path, Charsets.UTF_8)
 
 fun lines(path: Path): List<String> = path.readLines(Charsets.UTF_8)
