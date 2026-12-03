@@ -243,6 +243,6 @@ inline fun <T> combineMapToDouble(first: Map<T, Double>, second: Map<T, Double>,
 
 inline fun <T, R> printInputsOutputs(inputsOutputs: Map<T, R>, f: (T) -> R) {
     inputsOutputs.entries.forEachIndexed { i, (input, expectedOutput) ->
-        println("$i:\nInput=\n$input\nOutput=${f(input)}\nExpected=$expectedOutput\n------------------------------")
+        println("$i:\nInput=$input\nOutput=${f(input)}\nExpected=$expectedOutput\n------------------------------")
     }
 }
