@@ -9,14 +9,10 @@ import kotlin.math.abs
 fun isReportSafe(report: List<Int>): Boolean {
     if (report.size <= 1) return true
 
-    //println("isReportSafe called with input: $report")
-
     val isDescending = report[0] > report[1]
 
-    //println("Result: $result")
-
     return report
-        .zipWithNext { a, b -> isDescending == a > b && abs(a - b) in 0..3 }
+        .zipWithNext { a, b -> isDescending == a > b && abs(a - b) in 1..3 }
         .all { it }
 }
 
