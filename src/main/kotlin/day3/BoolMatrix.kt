@@ -3,7 +3,7 @@ package day3
 import kotlin.math.min
 import kotlin.math.max
 
-class BoolMatrix private constructor(val data: Array<BooleanArray> = arrayOf()) {
+class BoolMatrix private constructor(val data: Array<BooleanArray> = arrayOf()) : Iterable<Boolean> {
     val rows: Int = data.size
     val cols: Int = data.firstOrNull()?.size ?: throw IllegalArgumentException("This matrix contains no data")
     val rowIndices = data.indices
@@ -28,6 +28,26 @@ class BoolMatrix private constructor(val data: Array<BooleanArray> = arrayOf()) 
             }
 
         return squareCount
+    }
+
+    fun rows(): Iterable<BooleanArray> = Iterable { data.iterator() }
+
+    override fun iterator(): BooleanIterator = object : BooleanIterator() {
+        private var row = 0
+        private var col = 0
+
+        override fun hasNext(): Boolean = row < rows && col < cols
+
+        override fun nextBoolean(): Boolean {
+            if (!hasNext()) throw NoSuchElementException()
+            val value = data[row][col]
+            col += 1
+            if (col == cols) {
+                col = 0
+                row += 1
+            }
+            return value
+        }
     }
 
     companion object {
