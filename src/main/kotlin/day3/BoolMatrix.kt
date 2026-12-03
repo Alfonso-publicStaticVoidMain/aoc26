@@ -3,27 +3,32 @@ package day3
 import kotlin.math.min
 import kotlin.math.max
 
-class BoolMatrix private constructor(val data: Array<BooleanArray> = arrayOf()) : Iterable<Boolean> {
+class BoolMatrix private constructor(private val data: Array<BooleanArray> = arrayOf()) : Iterable<Boolean> {
     val rows: Int = data.size
     val cols: Int = data.firstOrNull()?.size ?: throw IllegalArgumentException("This matrix contains no data")
     val rowIndices = data.indices
     val colIndices = data.firstOrNull()?.indices ?: throw IllegalArgumentException("This matrix contains no data")
 
+    operator fun get(row: Int, col: Int): Boolean = data[row][col]
+    operator fun get(row: Int): BooleanArray = data[row]
+    fun getOrNull(row: Int, col: Int): Boolean? = data.getOrNull(row)?.getOrNull(col)
+    fun getOrElse(row: Int, col: Int, fallback: Boolean): Boolean = data.getOrNull(row)?.getOrNull(col) ?: fallback
+
     fun countSquares(countDiagonal: Boolean = false): Int {
         val maxSquareSide: Int = min(rows, cols)
         var squareCount = 0
         for (r in rowIndices) for (c in colIndices)
-            if (data[r][c]) {
+            if (this[r, c]) {
                 for (side in (1 until maxSquareSide - max(r, c)))
-                    if (data[r + side][c] && data[r][c + side] && data[r + side][c + side])
+                    if (this[r + side, c] && this[r, c + side] && this[r + side, c + side])
                         ++squareCount
 
                 if (countDiagonal)
                     for (x in (1 until maxSquareSide - r)) for (y in (1 until maxSquareSide - c))
                         if (
-                            (data.getOrNull(r + x)?.getOrNull(c + y) ?: false) &&
-                            (data.getOrNull(r - y)?.getOrNull(c + x) ?: false) &&
-                            (data.getOrNull(r + x - y)?.getOrNull(c + x + y) ?: false)
+                            getOrElse(r + x, c + y, false) &&
+                            getOrElse(r - y, c + x, false) &&
+                            getOrElse(r + x - y, c + x + y, false)
                         ) ++squareCount
             }
 
@@ -71,13 +76,12 @@ class BoolMatrix private constructor(val data: Array<BooleanArray> = arrayOf()) 
         }
 
         fun fromStrings(strings: List<String>, trueChar: Char = '#', falseChar: Char = '.'): BoolMatrix {
-            val rows = strings.size
             val cols = strings.firstOrNull()?.length ?: throw IllegalArgumentException("The string list contains no data.")
 
             for (i in strings.indices)
                 require(strings[i].length == cols) { "Row $i has size ${strings[i].length}, when $cols was expected." }
 
-            val dataArray = Array(rows) { BooleanArray(cols) }
+            val dataArray = Array(strings.size) { BooleanArray(cols) }
 
             for (row in strings.indices)
                 for (col in (0 until cols))
