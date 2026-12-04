@@ -1,5 +1,8 @@
 package y2024
 
+import kotlin.math.max
+import kotlin.math.min
+
 class CharMatrix private constructor(private val data: Array<CharArray>) : Iterable<Char> {
     val rows: Int = data.size
     val cols: Int = data.firstOrNull()?.size ?: throw IllegalArgumentException("This matrix contains no data")
@@ -11,10 +14,35 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
     fun getOrNull(row: Int, col: Int): Char? = data.getOrNull(row)?.getOrNull(col)
     fun getOrElse(row: Int, col: Int, fallback: Char): Char = data.getOrNull(row)?.getOrNull(col) ?: fallback
 
+    fun row(n: Int): CharArray = data[n]
+    fun col(n: Int): CharArray = CharArray(rows) { this[it, n] }
+
+    fun getDiagonal(n: Int = 0): CharArray {
+        val startRow = max(0, -n)
+        val startCol = max(0, n)
+        val diagSize = max(0, min(rows - startRow, cols - startCol))
+
+        val diagArray = CharArray(diagSize)
+        var step = 0
+        while (step < diagSize) {
+            diagArray[step] = this[startRow + step, startCol + step]
+            step += 1
+        }
+        return diagArray
+    }
+
     fun findXmas(): Int {
+        var xmasCount = 0
+        for (n in 0..max(rows, cols)) {
+            val diagonal = getDiagonal(n).contentToString()
+            val row = row(n).contentToString()
+            val col = col(n).contentToString()
 
+            if (diagonal.contains("xmas")) ++xmasCount
+        }
 
-        return 0 // TODO
+        // TODO
+        return xmasCount
     }
 
     override fun iterator(): CharIterator = object : CharIterator() {

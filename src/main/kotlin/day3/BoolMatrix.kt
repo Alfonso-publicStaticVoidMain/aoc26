@@ -14,6 +14,23 @@ class BoolMatrix private constructor(private val data: Array<BooleanArray> = arr
     fun getOrNull(row: Int, col: Int): Boolean? = data.getOrNull(row)?.getOrNull(col)
     fun getOrElse(row: Int, col: Int, fallback: Boolean): Boolean = data.getOrNull(row)?.getOrNull(col) ?: fallback
 
+    fun row(n: Int): BooleanArray = data[n]
+    fun col(n: Int): BooleanArray = BooleanArray(rows) { this[it, n] }
+
+    fun getDiagonal(n: Int = 0): BooleanArray {
+        val startRow = max(0, -n)
+        val startCol = max(0, n)
+        val diagSize = max(0, min(rows - startRow, cols - startCol))
+
+        val diagArray = BooleanArray(diagSize)
+        var step = 0
+        while (step < diagSize) {
+            diagArray[step] = this[startRow + step, startCol + step]
+            step += 1
+        }
+        return diagArray
+    }
+
     fun countSquares(countDiagonal: Boolean = false): Int {
         val maxSquareSide: Int = min(rows, cols)
         var squareCount = 0
