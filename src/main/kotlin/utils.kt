@@ -12,10 +12,13 @@ import kotlin.io.path.readLines
 
 val ONE_OR_MORE_WHITESPACE_REGEX = Regex("\\s+")
 
+/** Gets a [Stream] containing each line on the given path. */
 fun lineStream(path: Path): Stream<String> = Files.lines(path, Charsets.UTF_8)
 
+/** Gets a List containing each line on the given path. */
 fun lines(path: Path): List<String> = path.readLines(Charsets.UTF_8)
 
+/** Gets a List containing each character on the given path. */
 fun chars(path: Path): List<Char> =
     path.bufferedReader(Charsets.UTF_8).use { reader ->
         buildList {
@@ -27,6 +30,10 @@ fun chars(path: Path): List<Char> =
         }
     }
 
+/**
+ * Splits the Collection into equally sized chunks (possibly except the last one), then processes each chunk in parallel
+ * using the transform function, and yields a List containing each of the results.
+ */
 suspend fun <T, R> Collection<T>.mapChunksParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -46,6 +53,10 @@ suspend fun <T, R> Collection<T>.mapChunksParallel(
     }
 }
 
+/**
+ * Splits the list into equally sized chunks (possibly except the last one), then processes each chunk in parallel
+ * using the transform function, and yields a list containing each of the results.
+ */
 suspend fun <T, R> List<T>.mapChunksParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -71,6 +82,7 @@ suspend fun <T, R> List<T>.mapChunksParallel(
     }
 }
 
+/** Maps each value in the Collection in parallel. */
 suspend fun <T, R> Collection<T>.mapParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -95,6 +107,7 @@ suspend fun <T, R> Collection<T>.mapParallel(
     }
 }
 
+/** Maps each value in the List in parallel. */
 suspend fun <T, R> List<T>.mapParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -122,6 +135,7 @@ suspend fun <T, R> List<T>.mapParallel(
     }
 }
 
+/** Maps and then flattens each value in the Collection in parallel. */
 suspend fun <T, R> Collection<T>.flatMapParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -146,6 +160,7 @@ suspend fun <T, R> Collection<T>.flatMapParallel(
     }
 }
 
+/** Maps and then flattens each value in the List in parallel. */
 suspend fun <T, R> List<T>.flatMapParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -173,6 +188,7 @@ suspend fun <T, R> List<T>.flatMapParallel(
     }
 }
 
+/** Transforms each pair of consecutive elements in the List using the transform function, in parallel. */
 suspend fun <T, R> List<T>.mapConsecutiveParallel(
     workers: Int = Runtime.getRuntime().availableProcessors(),
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -203,6 +219,10 @@ suspend fun <T, R> List<T>.mapConsecutiveParallel(
     }
 }
 
+/**
+ * Merges all Maps with Int values in this Iterable by reductively applying the combinator function whenever a key is
+ * present in multiple of them.
+ */
 inline fun <T> Iterable<Map<T, Int>>.mergeMapsToInt(
     combinator: (Int, Int) -> Int = { x, y -> x + y }
 ): Map<T, Int> =
@@ -214,6 +234,10 @@ inline fun <T> Iterable<Map<T, Int>>.mergeMapsToInt(
                 else put(key, value)
     }
 
+/**
+ * Merges all Maps with Double values in this Iterable by reductively applying the combinator function whenever a key is
+ * present in multiple of them.
+ */
 inline fun <T> Iterable<Map<T, Double>>.mergeMapsToDouble(
     combinator: (Double, Double) -> Double = { x, y -> x + y }
 ): Map<T, Double> =
@@ -225,6 +249,7 @@ inline fun <T> Iterable<Map<T, Double>>.mergeMapsToDouble(
                 else put(key, value)
     }
 
+/** Combines two Maps with Int values by applying the combinator function whenever a key is present in both. */
 inline fun <T> combineMapsToInt(first: Map<T, Int>, second: Map<T, Int>, combinator: (Int, Int) -> Int = { x, y -> x + y }): Map<T, Int> =
     buildMap {
         putAll(first)
@@ -233,6 +258,7 @@ inline fun <T> combineMapsToInt(first: Map<T, Int>, second: Map<T, Int>, combina
             else put(key, value)
     }
 
+/** Combines two Maps with Double values by applying the combinator function whenever a key is present in both. */
 inline fun <T> combineMapToDouble(first: Map<T, Double>, second: Map<T, Double>, combinator: (Double, Double) -> Double = { x, y -> x + y }): Map<T, Double> =
     buildMap {
         putAll(first)
@@ -241,8 +267,22 @@ inline fun <T> combineMapToDouble(first: Map<T, Double>, second: Map<T, Double>,
             else put(key, value)
     }
 
+/**
+ * Prints the inputs and the expected outputs in the map, plus the actual output obtained when applying the function to
+ * the input.
+ * @param T Type of the inputs.
+ * @param R Type of the outputs.
+ */
 inline fun <T, R> printInputsOutputs(inputsOutputs: Map<T, R>, f: (T) -> R) {
     inputsOutputs.entries.forEachIndexed { i, (input, expectedOutput) ->
         println("$i:\nInput=$input\nOutput=${f(input)}\nExpected=$expectedOutput\n------------------------------")
     }
+}
+
+/** Repeats each element of the receiver List indefinitely and then takes n. */
+fun <T> List<T>.repeatAndTake(n: Int): List<T> {
+    require(n >= 0) { "Length taken must be non-negative, got $n" }
+    if (n == 0) return emptyList()
+    require(isNotEmpty()) { "Cannot repeat an empty list indefinitely" }
+    return List(n) { this[it % size] }
 }
