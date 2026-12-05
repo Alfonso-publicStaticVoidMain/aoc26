@@ -3,6 +3,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.awaitAll
+import java.nio.charset.Charset
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.stream.Stream
@@ -13,14 +14,14 @@ import kotlin.io.path.readLines
 val ONE_OR_MORE_WHITESPACE_REGEX = Regex("\\s+")
 
 /** Gets a [Stream] containing each line on the given path. */
-fun lineStream(path: Path): Stream<String> = Files.lines(path, Charsets.UTF_8)
+fun lineStream(path: Path, charset: Charset = Charsets.UTF_8): Stream<String> = Files.lines(path, charset)
 
 /** Gets a List containing each line on the given path. */
-fun lines(path: Path): List<String> = path.readLines(Charsets.UTF_8)
+fun lines(path: Path, charset: Charset = Charsets.UTF_8): List<String> = path.readLines(charset)
 
 /** Gets a List containing each character on the given path. */
-fun chars(path: Path): List<Char> =
-    path.bufferedReader(Charsets.UTF_8).use { reader ->
+fun chars(path: Path, charset: Charset = Charsets.UTF_8): List<Char> =
+    path.bufferedReader(charset).use { reader ->
         buildList {
             var code = reader.read()
             while (code != -1) {
