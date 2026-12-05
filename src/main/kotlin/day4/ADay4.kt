@@ -7,7 +7,6 @@ import day2.toColorList
 import lines
 import printInputsOutputs
 import repeatAndTake
-import kotlin.io.path.Path
 
 fun minInstr(colors: List<Color>): Int {
     if (colors.isEmpty()) return 0
@@ -71,7 +70,7 @@ fun main() {
 
     printInputsOutputs(combineInputsOutputs, funcCombineWith)
 
-    val input = lines(Path("src/main/kotlin/day4/input_day4.txt"))
+    val input = lines("src/main/kotlin/day4/input_day4.txt")
 
     val fewestInstr = input.sumOf { barCode -> minInstrIllegibleColors(barCode.toColorList()) }
     println("The fewest number of instructions to print every bar code is $fewestInstr")

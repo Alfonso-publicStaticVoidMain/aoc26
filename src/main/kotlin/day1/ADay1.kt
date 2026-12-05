@@ -3,10 +3,9 @@ package day1
 import lines
 import mapChunksParallel
 import mergeMapsToInt
-import kotlin.io.path.Path
 
 suspend fun main() {
-    val inputs: List<Int> = lines(Path("src/main/kotlin/day1/input_day1.txt")).mapNotNull { it.toIntOrNull() }
+    val inputs: List<Int> = lines("src/main/kotlin/day1/input_day1.txt").mapNotNull { it.toIntOrNull() }
 
     val numbersToOccurrences: List<Pair<Int, Int>> = inputs
         .mapChunksParallel { numberList ->

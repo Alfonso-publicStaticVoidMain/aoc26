@@ -3,10 +3,9 @@ package day3
 import lines
 import matrices.BoolMatrix
 import printInputsOutputs
-import kotlin.io.path.Path
 
 fun main() {
-    val input: List<String> = lines(Path("src/main/kotlin/day3/input_day3.txt"))
+    val input: List<String> = lines("src/main/kotlin/day3/input_day3.txt")
 
     val testingInputsOutputsCountRegularSquares: Map<String, Int> = mapOf(
         """

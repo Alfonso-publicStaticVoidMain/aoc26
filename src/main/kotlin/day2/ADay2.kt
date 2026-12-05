@@ -39,7 +39,7 @@ fun findMaximalDistance(colors: List<Color>, startingColor: Color): Int {
 }
 
 suspend fun main() {
-    val inputs = chars(Path("src/main/kotlin/day2/input_day2.txt")).mapNotNull(Color::fromChar)
+    val inputs = chars("src/main/kotlin/day2/input_day2.txt").mapNotNull(Color::fromChar)
 
     val (totalDistance, elapsed) = measureTimedValue { computeTotalDistance(inputs) }
     println("Total distance travelled is $totalDistance, computed in $elapsed")
