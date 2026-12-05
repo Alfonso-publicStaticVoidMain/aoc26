@@ -1,4 +1,4 @@
-package y2024
+package matrices
 
 import kotlin.math.max
 import kotlin.math.min
@@ -6,6 +6,7 @@ import kotlin.math.min
 class CharMatrix private constructor(private val data: Array<CharArray>) : Iterable<Char> {
     val rows: Int = data.size
     val cols: Int = data.firstOrNull()?.size ?: throw IllegalArgumentException("This matrix contains no data")
+    val shape: Pair<Int, Int> = rows to cols
     val rowIndices = data.indices
     val colIndices = data.firstOrNull()?.indices ?: throw IllegalArgumentException("This matrix contains no data")
 
@@ -29,6 +30,56 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
             step += 1
         }
         return diagArray
+    }
+
+    fun transpose(): CharMatrix = CharMatrix(Array(cols) { col -> CharArray(rows) { row -> this[col, row] } })
+
+    fun mirrorHorizontally(): CharMatrix = CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[row, cols - 1 - col] } })
+    fun mirrorVertically(): CharMatrix = CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[rows - 1 - row, col] } })
+
+    fun rotate90Clockwise(): CharMatrix = CharMatrix(Array(cols) { col -> CharArray(rows) { row -> this[rows - 1 - row, col] } })
+    fun rotate90CounterClockwise(): CharMatrix = CharMatrix(Array(cols) { col -> CharArray(rows) { row -> this[row, cols - 1 - col] } })
+
+    inline fun all(predicate: (Char) -> Boolean): Boolean {
+        for (ch in this) if (!predicate(ch)) return false
+        return true
+    }
+
+    inline fun any(predicate: (Char) -> Boolean): Boolean {
+        for (ch in this) if (predicate(ch)) return true
+        return false
+    }
+
+    inline fun none(predicate: (Char) -> Boolean): Boolean {
+        for (ch in this) if (predicate(ch)) return false
+        return true
+    }
+
+    inline fun test(predicate: (Char) -> Boolean): BoolMatrix =
+        BoolMatrix.fromArraySkipValidation(Array(rows) { row -> BooleanArray(cols) { col -> predicate(this[row, col]) } })
+
+    inline fun mapToInt(f: (Char) -> Int): IntMatrix =
+        IntMatrix.fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> f(this[row, col]) } })
+
+    fun toUppercase(): CharMatrix =
+        CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[row, col].uppercaseChar() } })
+
+    fun toLowercase(): CharMatrix =
+        CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[row, col].lowercaseChar() } })
+
+    fun rows(): Iterable<CharArray> = Iterable { data.iterator() }
+
+    fun cols(): Iterable<CharArray> = Iterable {
+        object : Iterator<CharArray> {
+            private var currentCol = 0
+
+            override fun hasNext(): Boolean = currentCol < cols
+
+            override fun next(): CharArray {
+                if (!hasNext()) throw NoSuchElementException()
+                return col(currentCol++)
+            }
+        }
     }
 
     override fun iterator(): CharIterator = object : CharIterator() {
@@ -59,6 +110,9 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
             return if (copy) CharMatrix(Array(data.size) { row -> CharArray(cols) { col -> data[row][col] } })
             else CharMatrix(data)
         }
+
+        @PublishedApi
+        internal fun fromArraySkipValidation(data: Array<CharArray>): CharMatrix = CharMatrix(data)
 
         fun fromStrings(strings: List<String>): CharMatrix {
             val cols = strings.firstOrNull()?.length ?: throw IllegalArgumentException("The string list contains no data.")

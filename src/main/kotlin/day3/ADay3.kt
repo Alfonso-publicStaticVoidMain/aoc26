@@ -1,6 +1,7 @@
 package day3
 
 import lines
+import matrices.BoolMatrix
 import printInputsOutputs
 import kotlin.io.path.Path
 

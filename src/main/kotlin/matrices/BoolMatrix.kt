@@ -1,11 +1,12 @@
-package day3
+package matrices
 
 import kotlin.math.min
 import kotlin.math.max
 
-class BoolMatrix private constructor(private val data: Array<BooleanArray> = arrayOf()) : Iterable<Boolean> {
+class BoolMatrix internal constructor(private val data: Array<BooleanArray> = arrayOf()) : Iterable<Boolean> {
     val rows: Int = data.size
     val cols: Int = data.firstOrNull()?.size ?: throw IllegalArgumentException("This matrix contains no data")
+    val shape: Pair<Int, Int> = rows to cols
     val rowIndices = data.indices
     val colIndices = data.firstOrNull()?.indices ?: throw IllegalArgumentException("This matrix contains no data")
 
@@ -31,7 +32,58 @@ class BoolMatrix private constructor(private val data: Array<BooleanArray> = arr
         return diagArray
     }
 
-    fun countSquares(countDiagonal: Boolean = false): Int {
+    fun transpose(): BoolMatrix =
+        BoolMatrix(Array(cols) { col -> BooleanArray(rows) { row -> this[col, row] } })
+
+    fun mirrorHorizontally(): BoolMatrix =
+        BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[row, cols - 1 - col] } })
+
+    fun mirrorVertically(): BoolMatrix =
+        BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[rows - 1 - row, col] } })
+
+    fun rotate90Clockwise(): BoolMatrix =
+        BoolMatrix(Array(cols) { col -> BooleanArray(rows) { row -> this[rows - 1 - row, col] } })
+
+    fun rotate90CounterClockwise(): BoolMatrix =
+        BoolMatrix(Array(cols) { col -> BooleanArray(rows) { row -> this[row, cols - 1 - col] } })
+
+    fun all(): Boolean {
+        for (bool in this) if (!bool) return false
+        return true
+    }
+
+    fun any(): Boolean {
+        for (bool in this) if (bool) return true
+        return false
+    }
+
+    fun none(): Boolean {
+        for (bool in this) if (bool) return false
+        return true
+    }
+
+    operator fun not(): BoolMatrix =
+        BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> !this[row, col] } })
+
+    infix fun and(other: BoolMatrix): BoolMatrix =
+        if (rows != other.rows || cols != other.cols) throw IllegalArgumentException("Incompatible shapes ${this.shape} != ${other.shape}")
+        else BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[row, col] && other[row, col] } })
+
+    infix fun or(other: BoolMatrix): BoolMatrix =
+        if (rows != other.rows || cols != other.cols) throw IllegalArgumentException("Incompatible shapes ${this.shape} != ${other.shape}")
+        else BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[row, col] || other[row, col] } })
+
+    infix fun xor(other: BoolMatrix): BoolMatrix =
+        if (rows != other.rows || cols != other.cols) throw IllegalArgumentException("Incompatible shapes ${this.shape} != ${other.shape}")
+        else BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[row, col] != other[row, col] } })
+
+    fun asIntMatrix(): IntMatrix =
+        IntMatrix.fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> if (this[row, col]) 1 else 0 } })
+
+    fun countTrue(): Int = count { it }
+    fun countFalse(): Int = count { !it }
+
+    fun countSquares(countRotatedSquares: Boolean = false): Int {
         val maxSquareSide: Int = min(rows, cols)
         var squareCount = 0
         for (r in rowIndices) for (c in colIndices)
@@ -40,7 +92,7 @@ class BoolMatrix private constructor(private val data: Array<BooleanArray> = arr
                     if (this[r + side, c] && this[r, c + side] && this[r + side, c + side])
                         ++squareCount
 
-                if (countDiagonal)
+                if (countRotatedSquares)
                     for (x in (1 until maxSquareSide - r)) for (y in (1 until maxSquareSide - c))
                         if (
                             getOrElse(r + x, c + y, false) &&
@@ -53,6 +105,19 @@ class BoolMatrix private constructor(private val data: Array<BooleanArray> = arr
     }
 
     fun rows(): Iterable<BooleanArray> = Iterable { data.iterator() }
+
+    fun cols(): Iterable<BooleanArray> = Iterable {
+        object : Iterator<BooleanArray> {
+            private var currentCol = 0
+
+            override fun hasNext(): Boolean = currentCol < cols
+
+            override fun next(): BooleanArray {
+                if (!hasNext()) throw NoSuchElementException()
+                return col(currentCol++)
+            }
+        }
+    }
 
     override fun iterator(): BooleanIterator = object : BooleanIterator() {
         private var row = 0
@@ -91,6 +156,9 @@ class BoolMatrix private constructor(private val data: Array<BooleanArray> = arr
             return if (copy) BoolMatrix(Array(data.size) { row -> BooleanArray(cols) { col -> data[row][col] } })
             else BoolMatrix(data)
         }
+
+        @PublishedApi
+        internal fun fromArraySkipValidation(data: Array<BooleanArray>): BoolMatrix = BoolMatrix(data)
 
         fun fromStrings(strings: List<String>, trueChar: Char = '#', falseChar: Char = '.'): BoolMatrix {
             val cols = strings.firstOrNull()?.length ?: throw IllegalArgumentException("The string list contains no data.")
