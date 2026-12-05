@@ -31,20 +31,6 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
         return diagArray
     }
 
-    fun findXmas(): Int {
-        var xmasCount = 0
-        for (n in 0..max(rows, cols)) {
-            val diagonal = getDiagonal(n).contentToString()
-            val row = row(n).contentToString()
-            val col = col(n).contentToString()
-
-            if (diagonal.contains("xmas")) ++xmasCount
-        }
-
-        // TODO
-        return xmasCount
-    }
-
     override fun iterator(): CharIterator = object : CharIterator() {
         private var row = 0
         private var col = 0
