@@ -140,6 +140,19 @@ fun <T> Prim(graph: WeightedGraph<T>, isMinimal: Boolean = true): WeightedGraph<
     return WeightedGraph(graph.vertices, cheapestEdge.values.filterNotNull().toSet())
 }
 
+inline fun <T> BFS(root: T, neighbors: (T) -> List<T>): Set<T> {
+    val visited = mutableSetOf(root)
+    val queue = ArrayDeque<T>()
+    queue.add(root)
+
+    while (queue.isNotEmpty()) {
+        val currentStr = queue.removeFirst()
+        neighbors(currentStr).forEach { if (visited.add(it)) queue.add(it) }
+    }
+
+    return visited
+}
+
 fun buildConnectedIntGraph(vertexCount: Int, extraEdgesPerVertex: Int = 3, seed: Int = 101): WeightedGraph<Int> {
     val random = Random(seed)
     val vertices = (1..vertexCount).toList()

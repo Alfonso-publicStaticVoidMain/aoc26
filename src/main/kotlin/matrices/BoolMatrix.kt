@@ -93,11 +93,11 @@ class BoolMatrix internal constructor(private val data: Array<BooleanArray> = ar
                         ++squareCount
 
                 if (countRotatedSquares)
-                    for (x in (1 until maxSquareSide - r)) for (y in (1 until maxSquareSide - c))
+                    for (x in (1 until maxSquareSide - r)) for (y in (1 until maxSquareSide - c - x))
                         if (
-                            getOrElse(r + x, c + y, false) &&
-                            getOrElse(r - y, c + x, false) &&
-                            getOrElse(r + x - y, c + x + y, false)
+                            getOrElse(r + x, c + y, false) && // Right
+                            getOrElse(r - y, c + x, false) && // Left
+                            getOrElse(r + x - y, c + x + y, false) // Bottom
                         ) ++squareCount
             }
 
