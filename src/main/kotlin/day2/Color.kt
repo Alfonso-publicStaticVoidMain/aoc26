@@ -110,3 +110,7 @@ fun List<Color?>.combineWith(other: List<Color?>): List<Color?>? =
             else thisColor ?: otherColor
         }
     }
+
+fun main() {
+    listOf<Color?>(null, Color.Red, Color.Red).combineWith(listOf<Color?>(null))
+}

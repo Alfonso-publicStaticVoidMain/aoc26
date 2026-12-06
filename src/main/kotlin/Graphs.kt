@@ -140,7 +140,7 @@ fun <T> Prim(graph: WeightedGraph<T>, isMinimal: Boolean = true): WeightedGraph<
     return WeightedGraph(graph.vertices, cheapestEdge.values.filterNotNull().toSet())
 }
 
-inline fun <T> BFS(root: T, neighbors: (T) -> List<T>): Set<T> {
+inline fun <T> breadthFirstSearch(root: T, neighbors: (T) -> Iterable<T>): Set<T> {
     val visited = mutableSetOf(root)
     val queue = ArrayDeque<T>()
     queue.add(root)
@@ -151,6 +151,33 @@ inline fun <T> BFS(root: T, neighbors: (T) -> List<T>): Set<T> {
     }
 
     return visited
+}
+
+private const val unvisited = 0
+private const val active = 1
+private const val done = 2
+
+fun <T> detectCycles(nodes: Iterable<T>, neighbors: (T) -> Iterable<T>): List<List<T>> {
+    val cycles = ArrayList<List<T>>()
+    val stateMap = HashMap<T, Int>().withDefault { unvisited }
+    val activePath = ArrayList<T>()
+
+    fun explore(node: T) {
+        stateMap[node] = active
+        activePath.add(node)
+        for (neighbor in neighbors(node))
+            when (stateMap.getValue(neighbor)) {
+                active -> cycles.add(activePath.subList(activePath.indexOf(neighbor), activePath.size))
+                unvisited -> explore(neighbor)
+                else -> {}
+            }
+
+        activePath.removeLast()
+        stateMap[node] = done
+    }
+
+    nodes.forEach { explore(it) }
+    return cycles
 }
 
 fun buildConnectedIntGraph(vertexCount: Int, extraEdgesPerVertex: Int = 3, seed: Int = 101): WeightedGraph<Int> {

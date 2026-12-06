@@ -20,7 +20,7 @@ fun isSafeWhenRemovingAnyMember(report: List<Int>): Boolean =
     report.indices.any { removedIndex -> isReportSafe(report.filterIndexed { index, _ -> index != removedIndex }) }
 
 fun main() {
-    val input = lines(Path("src/main/kotlin/y2024/input_day2.txt")).map { line ->
+    val input = lines("src/main/kotlin/y2024/input_day2.txt").map { line ->
         line.split(ONE_OR_MORE_WHITESPACE_REGEX).mapNotNull { it.toIntOrNull() }
     }
 

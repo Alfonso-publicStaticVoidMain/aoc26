@@ -18,6 +18,37 @@ class BoolMatrix internal constructor(private val data: Array<BooleanArray> = ar
     fun row(n: Int): BooleanArray = data[n]
     fun col(n: Int): BooleanArray = BooleanArray(rows) { this[it, n] }
 
+    fun contains(bool: Boolean): Boolean {
+        for (i in this) if (bool == i) return true
+        return false
+    }
+
+    fun isSquare(): Boolean = rows == cols
+    fun isSymmetric(): Boolean {
+        if (!isSquare()) return false
+        for (row in rowIndices) for (col in colIndices) if (this[row, col] != this[col, row]) return false
+        return true
+    }
+
+    fun flatten(): BooleanArray = BooleanArray(rows * cols) { this[it / rows, it % cols] }
+
+    fun reshape(newRows: Int, newCols: Int): BoolMatrix {
+        require(newRows > 0) { "newRows must be positive, was $newRows" }
+        require(newCols > 0) { "newCols must be positive, was $newCols" }
+        require(newRows * newCols == rows * cols) {
+            "Cannot reshape matrix of shape ${this.shape} into ($newRows, $newCols)"
+        }
+
+        return fromArraySkipValidation(
+            Array(newRows) { row ->
+                BooleanArray(newCols) { col ->
+                    val linIdx = row * newCols + col
+                    this[linIdx / cols, linIdx % cols]
+                }
+            }
+        )
+    }
+
     fun getDiagonal(n: Int = 0): BooleanArray {
         val startRow = max(0, -n)
         val startCol = max(0, n)
@@ -33,7 +64,7 @@ class BoolMatrix internal constructor(private val data: Array<BooleanArray> = ar
     }
 
     fun transpose(): BoolMatrix =
-        BoolMatrix(Array(cols) { col -> BooleanArray(rows) { row -> this[col, row] } })
+        BoolMatrix(Array(cols) { col -> BooleanArray(rows) { row -> this[row, col] } })
 
     fun mirrorHorizontally(): BoolMatrix =
         BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[row, cols - 1 - col] } })

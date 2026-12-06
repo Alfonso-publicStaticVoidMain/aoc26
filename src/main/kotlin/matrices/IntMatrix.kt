@@ -18,6 +18,43 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
     fun row(n: Int): IntArray = data[n]
     fun col(n: Int): IntArray = IntArray(rows) { this[it, n] }
 
+    fun contains(n: Int): Boolean {
+        for (i in this) if (n == i) return true
+        return false
+    }
+
+    fun count(predicate: (Int) -> Boolean): Int {
+        var count = 0
+        for (i in this) if (predicate(i)) ++count
+        return count
+    }
+
+    fun isSquare(): Boolean = rows == cols
+    fun isSymmetric(): Boolean {
+        if (!isSquare()) return false
+        for (row in rowIndices) for (col in colIndices) if (this[row, col] != this[col, row]) return false
+        return true
+    }
+
+    fun flatten(): IntArray = IntArray(rows * cols) { this[it / rows, it % cols] }
+
+    fun reshape(newRows: Int, newCols: Int): IntMatrix {
+        require(newRows > 0) { "newRows must be positive, was $newRows" }
+        require(newCols > 0) { "newCols must be positive, was $newCols" }
+        require(newRows * newCols == rows * cols) {
+            "Cannot reshape matrix of shape ${this.shape} into ($newRows, $newCols)"
+        }
+
+        return fromArraySkipValidation(
+            Array(newRows) { row ->
+                IntArray(newCols) { col ->
+                    val linIdx = row * newCols + col
+                    this[linIdx / cols, linIdx % cols]
+                }
+            }
+        )
+    }
+
     fun getDiagonal(n: Int = 0): IntArray {
         val startRow = max(0, -n)
         val startCol = max(0, n)
@@ -32,7 +69,7 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
         return diagArray
     }
 
-    fun transpose(): IntMatrix = IntMatrix(Array(cols) { col -> IntArray(rows) { row -> this[col, row] } })
+    fun transpose(): IntMatrix = IntMatrix(Array(cols) { col -> IntArray(rows) { row -> this[row, col] } })
 
     fun mirrorHorizontally(): IntMatrix = IntMatrix(Array(rows) { row -> IntArray(cols) { col -> this[row, cols - 1 - col] } })
     fun mirrorVertically(): IntMatrix = IntMatrix(Array(rows) { row -> IntArray(cols) { col -> this[rows - 1 - row, col] } })
@@ -55,14 +92,23 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
         return true
     }
 
-    inline fun test(predicate: (Int) -> Boolean): BoolMatrix =
+    inline fun mapToBool(predicate: (Int) -> Boolean): BoolMatrix =
         BoolMatrix.fromArraySkipValidation(Array(rows) { row -> BooleanArray(cols) { col -> predicate(this[row, col]) } })
+
+    inline fun mapIndexedToBool(predicate: (item: Int, row: Int, col: Int) -> Boolean): BoolMatrix =
+        BoolMatrix.fromArraySkipValidation(Array(rows) { row -> BooleanArray(cols) { col -> predicate(this[row, col], row, col) } })
 
     inline fun mapToInt(f: (Int) -> Int): IntMatrix =
         fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> f(this[row, col]) } })
 
+    inline fun mapIndexedToInt(f: (item: Int, row: Int, col: Int) -> Int): IntMatrix =
+        fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> f(this[row, col], row, col) } })
+
     inline fun mapToChar(f: (Int) -> Char): CharMatrix =
         CharMatrix.fromArraySkipValidation(Array(rows) { row -> CharArray(cols) { col -> f(this[row, col]) } })
+
+    inline fun mapIndexedToChar(f: (item: Int, row: Int, col: Int) -> Char): CharMatrix =
+        CharMatrix.fromArraySkipValidation(Array(rows) { row -> CharArray(cols) { col -> f(this[row, col], row, col) } })
 
     fun clamp(min: Int? = null, max: Int? = null): IntMatrix =
         when {
@@ -77,6 +123,8 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
                 }
             })
         }
+
+    fun clamp(range: IntRange): IntMatrix = if (range.isEmpty()) this else clamp(range.first, range.last)
 
     operator fun plus(other: IntMatrix): IntMatrix =
         if (rows != other.rows || cols != other.cols) throw IllegalArgumentException("Incompatible shapes ${this.shape} != ${other.shape}")
@@ -159,7 +207,7 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
 
     companion object {
         fun zeros(rows: Int, cols: Int): IntMatrix =
-            IntMatrix(Array(rows) { IntArray(cols) { 0 } })
+            IntMatrix(Array(rows) { IntArray(cols) /* { 0 } */ })
 
         fun ones(rows: Int, cols: Int): IntMatrix =
             IntMatrix(Array(rows) { IntArray(cols) { 1 } })
@@ -169,6 +217,8 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
 
         fun diagonal(side: Int, value: Int): IntMatrix =
             IntMatrix(Array(side) { row -> IntArray(side) { col -> if (row == col) value else 0 } })
+
+        fun identity(size: Int): IntMatrix = diagonal(size, 1)
 
         fun fromArray(data: Array<IntArray>, copy: Boolean = false): IntMatrix {
             val cols = data.firstOrNull()?.size ?: throw IllegalArgumentException("No data was given")

@@ -30,7 +30,7 @@ fun parseLists(input: List<String>): Pair<List<Int>, List<Int>> {
 }
 
 fun main() {
-    val input = lines(Path("src/main/kotlin/y2024/input_day1.txt"))
+    val input = lines("src/main/kotlin/y2024/input_day1.txt")
 
     val (left, right) = parseLists(input)
     val distance = listDistance(left, right)

@@ -18,6 +18,43 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
     fun row(n: Int): CharArray = data[n]
     fun col(n: Int): CharArray = CharArray(rows) { this[it, n] }
 
+    fun contains(ch: Char): Boolean {
+        for (i in this) if (ch == i) return true
+        return false
+    }
+
+    fun count(predicate: (Char) -> Boolean): Int {
+        var count = 0
+        for (i in this) if (predicate(i)) ++count
+        return count
+    }
+
+    fun isSquare(): Boolean = rows == cols
+    fun isSymmetric(): Boolean {
+        if (!isSquare()) return false
+        for (row in rowIndices) for (col in colIndices) if (this[row, col] != this[col, row]) return false
+        return true
+    }
+
+    fun flatten(): CharArray = CharArray(rows * cols) { this[it / rows, it % cols] }
+
+    fun reshape(newRows: Int, newCols: Int): CharMatrix {
+        require(newRows > 0) { "newRows must be positive, was $newRows" }
+        require(newCols > 0) { "newCols must be positive, was $newCols" }
+        require(newRows * newCols == rows * cols) {
+            "Cannot reshape matrix of shape ${this.shape} into ($newRows, $newCols)"
+        }
+
+        return fromArraySkipValidation(
+            Array(newRows) { row ->
+                CharArray(newCols) { col ->
+                    val linIdx = row * newCols + col
+                    this[linIdx / cols, linIdx % cols]
+                }
+            }
+        )
+    }
+
     fun getDiagonal(n: Int = 0): CharArray {
         val startRow = max(0, -n)
         val startCol = max(0, n)
@@ -32,7 +69,7 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
         return diagArray
     }
 
-    fun transpose(): CharMatrix = CharMatrix(Array(cols) { col -> CharArray(rows) { row -> this[col, row] } })
+    fun transpose(): CharMatrix = CharMatrix(Array(cols) { col -> CharArray(rows) { row -> this[row, col] } })
 
     fun mirrorHorizontally(): CharMatrix = CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[row, cols - 1 - col] } })
     fun mirrorVertically(): CharMatrix = CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[rows - 1 - row, col] } })
@@ -55,11 +92,23 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
         return true
     }
 
-    inline fun test(predicate: (Char) -> Boolean): BoolMatrix =
+    inline fun mapToBool(predicate: (Char) -> Boolean): BoolMatrix =
         BoolMatrix.fromArraySkipValidation(Array(rows) { row -> BooleanArray(cols) { col -> predicate(this[row, col]) } })
+
+    inline fun mapIndexedToBool(predicate: (item: Char, row: Int, col: Int) -> Boolean): BoolMatrix =
+        BoolMatrix.fromArraySkipValidation(Array(rows) { row -> BooleanArray(cols) { col -> predicate(this[row, col], row, col) } })
 
     inline fun mapToInt(f: (Char) -> Int): IntMatrix =
         IntMatrix.fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> f(this[row, col]) } })
+
+    inline fun mapIndexedToInt(f: (item: Char, row: Int, col: Int) -> Int): IntMatrix =
+        IntMatrix.fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> f(this[row, col], row, col) } })
+
+    inline fun mapToChar(f: (Char) -> Char): CharMatrix =
+        fromArraySkipValidation(Array(rows) { row -> CharArray(cols) { col -> f(this[row, col]) } })
+
+    inline fun mapIndexedToChar(f: (item: Char, row: Int, col: Int) -> Char): CharMatrix =
+        fromArraySkipValidation(Array(rows) { row -> CharArray(cols) { col -> f(this[row, col], row, col) } })
 
     fun toUppercase(): CharMatrix =
         CharMatrix(Array(rows) { row -> CharArray(cols) { col -> this[row, col].uppercaseChar() } })

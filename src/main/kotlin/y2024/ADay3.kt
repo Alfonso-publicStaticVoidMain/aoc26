@@ -211,7 +211,7 @@ fun parseDoMulSum(str: String): Long {
 }
 
 fun main() {
-    val input = lines(Path("src/main/kotlin/y2024/input_day3.txt"))
+    val input = lines("src/main/kotlin/y2024/input_day3.txt")
 
     val totalRegularSum = input.sumOf { parseMulSum(it) }
     val totalDoSum = parseDoMulSum(input.joinToString(""))
