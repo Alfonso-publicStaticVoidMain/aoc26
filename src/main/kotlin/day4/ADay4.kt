@@ -76,5 +76,5 @@ fun main() {
     println("The fewest number of instructions to print every bar code is $fewestInstr")
 
     val inputOneBarcode = input.joinToString("")
-    println("The fewest number of instructions to print the one huge barcode is ${minInstrIllegibleColors(inputOneBarcode.toColorList())}")
+    println("The fewest number of instructions to print the one huge barcode (${inputOneBarcode.length} size) is ${minInstrIllegibleColors(inputOneBarcode.toColorList())}")
 }

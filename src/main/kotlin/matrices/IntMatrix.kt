@@ -12,8 +12,14 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
 
     operator fun get(row: Int, col: Int): Int = data[row][col]
     operator fun get(row: Int): IntArray = data[row]
+    operator fun get(rowCol: Pair<Int, Int>): Int = data[rowCol.first][rowCol.second]
     fun getOrNull(row: Int, col: Int): Int? = data.getOrNull(row)?.getOrNull(col)
     fun getOrElse(row: Int, col: Int, fallback: Int): Int = data.getOrNull(row)?.getOrNull(col) ?: fallback
+
+    fun indexOf(n: Int): Pair<Int, Int>? {
+        for (row in rowIndices) for (col in colIndices) if (this[row, col] == n) return row to col
+        return null
+    }
 
     fun row(n: Int): IntArray = data[n]
     fun col(n: Int): IntArray = IntArray(rows) { this[it, n] }
@@ -202,6 +208,35 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
                 row += 1
             }
             return value
+        }
+    }
+
+    fun prettyString(
+        separator: String = " ",
+        rowPrefix: String = "",
+        rowSuffix: String = ""
+    ): String {
+        if (rows == 0 || cols == 0) return ""
+
+        val colWidths = IntArray(cols) { col ->
+            var maxWidth = 1
+            for (row in rowIndices) {
+                val width = this[row, col].toString().length
+                if (width > maxWidth) maxWidth = width
+            }
+            maxWidth
+        }
+
+        return buildString(rows * (cols * 5 + rowPrefix.length + rowSuffix.length + 1)) {
+            for (row in rowIndices) {
+                if (row > 0) append('\n')
+                append(rowPrefix)
+                for (col in colIndices) {
+                    if (col > 0) append(separator)
+                    append(this@IntMatrix[row, col].toString().padStart(colWidths[col]))
+                }
+                append(rowSuffix)
+            }
         }
     }
 

@@ -140,14 +140,45 @@ fun <T> Prim(graph: WeightedGraph<T>, isMinimal: Boolean = true): WeightedGraph<
     return WeightedGraph(graph.vertices, cheapestEdge.values.filterNotNull().toSet())
 }
 
-inline fun <T> breadthFirstSearch(root: T, neighbors: (T) -> Iterable<T>): Set<T> {
-    val visited = mutableSetOf(root)
-    val queue = ArrayDeque<T>()
-    queue.add(root)
+/**
+ * Breadth-first search algorithm on a graph whose nodes are of type [T].
+ *
+ * @param root Initial node to start the search on.
+ * @param neighbors Function accepting [T] and yielding all the neighbors of its input.
+ * @param T Type of the nodes of the graph.
+ * @return A [Set] containing all the visited nodes during the search.
+ */
+inline fun <T> bfs(root: T, neighbors: (T) -> Iterable<T>): Set<T> {
+    val visited = HashSet<T>().also { it.add(root) }
+    val queue = ArrayDeque<T>().also { it.add(root) }
+
+    while (queue.isNotEmpty()) {
+        val current = queue.removeFirst()
+        neighbors(current).forEach { if (visited.add(it)) queue.add(it) }
+    }
+
+    return visited
+}
+
+/**
+ * Same as [bfs] but also performing a side effect function on the obtained neighbors each time they are calculated.
+ *
+ * @param root Initial node to start the search on.
+ * @param sideEffects Consumer to be applied on the neighbors of any node after they're computed.
+ * @param neighbors Function accepting [T] and yielding all the neighbors of its input.
+ * @param T Type of the nodes of the graph.
+ * @return A [Set] containing all the visited nodes during the search.
+ * @see [bfs]
+ */
+inline fun <T> bfsWithSideEffects(root: T, sideEffects: (Iterable<T>) -> Unit, neighbors: (T) -> Iterable<T>): Set<T> {
+    val visited = HashSet<T>().also { it.add(root) }
+    val queue = ArrayDeque<T>().also { it.add(root) }
 
     while (queue.isNotEmpty()) {
         val currentStr = queue.removeFirst()
-        neighbors(currentStr).forEach { if (visited.add(it)) queue.add(it) }
+        neighbors(currentStr)
+            .onEach { if (visited.add(it)) queue.add(it) }
+            .let { sideEffects(it) }
     }
 
     return visited
@@ -157,26 +188,61 @@ private const val unvisited = 0
 private const val active = 1
 private const val done = 2
 
-fun <T> detectCycles(nodes: Iterable<T>, neighbors: (T) -> Iterable<T>): List<List<T>> {
-    val cycles = ArrayList<List<T>>()
+/**
+ * Detects if a graph (directed or not) has cycles. If isDirected is false, when two vertex A and B appear as neighbors
+ * to each other, the cycle A -> B -> A will be skipped (as it's assumed to be the A<->B edge).
+ */
+fun <T> hasCycles(nodes: Iterable<T>, neighbors: (T) -> Iterable<T>, isDirected: Boolean = true): Boolean {
     val stateMap = HashMap<T, Int>().withDefault { unvisited }
-    val activePath = ArrayList<T>()
 
-    fun explore(node: T) {
+    fun explore(node: T, parent: T?): Boolean {
+        stateMap[node] = active
+        for (neighbor in neighbors(node)) {
+            if (!isDirected && neighbor == parent) continue
+            when (stateMap.getValue(neighbor)) {
+                active -> return true
+                unvisited -> if (explore(neighbor, node)) return true
+                done -> {}
+            }
+        }
+
+        stateMap[node] = done
+        return false
+    }
+
+    return nodes.any { stateMap.getValue(it) == unvisited && explore(it, null) }
+}
+
+/**
+ * Finds all the cycles in the given graph (directed or not). Each list within the returned list has the nodes ordered
+ * such that each one is a neighbor of the previous one. If isDirected is false, when two vertex A and B appear as
+ * neighbors to each other, the cycle A -> B -> A will be skipped (as it's assumed to be the A<->B edge).
+ */
+fun <T> detectDirGraphCycles(nodes: Iterable<T>, neighbors: (T) -> Iterable<T>, isDirected: Boolean = true): List<List<T>> {
+    val cycles = ArrayList<List<T>>()
+    val activePath = ArrayList<T>()
+    val stateMap = HashMap<T, Int>().withDefault { unvisited }
+
+    fun explore(node: T, parent: T?) {
         stateMap[node] = active
         activePath.add(node)
-        for (neighbor in neighbors(node))
+        for (neighbor in neighbors(node)) {
+            if (!isDirected && neighbor == parent) continue
             when (stateMap.getValue(neighbor)) {
-                active -> cycles.add(activePath.subList(activePath.indexOf(neighbor), activePath.size))
-                unvisited -> explore(neighbor)
-                else -> {}
+                active -> {
+                    val startPosition = activePath.indexOf(neighbor)
+                    cycles.add(activePath.subList(startPosition, activePath.size).toList())
+                }
+                unvisited -> explore(neighbor, node)
+                done -> {}
             }
+        }
 
         activePath.removeLast()
         stateMap[node] = done
     }
 
-    nodes.forEach { explore(it) }
+    nodes.forEach { if (stateMap.getValue(it) == unvisited) explore(it, null) }
     return cycles
 }
 

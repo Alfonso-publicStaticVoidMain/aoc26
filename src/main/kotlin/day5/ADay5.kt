@@ -1,6 +1,6 @@
 package day5
 
-import breadthFirstSearch
+import bfs
 import ONE_OR_MORE_WHITESPACE_REGEX
 import printInputsOutputs
 
@@ -114,9 +114,11 @@ fun main() {
 
     println("Sum of all numbers that can be found with three buttons is $totalSum")
 
-    val reachedInputs: Set<String> = breadthFirstSearch("") {
+    val reachedInputs: Set<String> = bfs("") {
         actualInput.map { button -> button.pressClamped(it, 4) }
     }
+
+    println("You can achieve ${reachedInputs.size} different numbers when pressing any number of buttons.")
 
     val totalReachedSum = reachedInputs.sumOf { it.toFancyInt() }
 

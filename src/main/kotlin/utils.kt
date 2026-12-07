@@ -287,3 +287,15 @@ fun <T> List<T>.repeatAndTake(n: Int): List<T> {
     require(isNotEmpty()) { "Cannot repeat an empty list indefinitely" }
     return List(n) { this[it % size] }
 }
+
+infix fun Pair<Int, Int>.plus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first + other.first, second + other.second)
+infix fun Pair<Int, Int>.plus(scalar: Int): Pair<Int, Int> = Pair(first + scalar, second + scalar)
+
+infix fun Pair<Int, Int>.minus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first - other.first, second - other.second)
+infix fun Pair<Int, Int>.minus(scalar: Int): Pair<Int, Int> = Pair(first - scalar, second - scalar)
+
+infix fun Pair<Int, Int>.mult(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first * other.first, second * other.second)
+infix fun Pair<Int, Int>.mult(scalar: Int): Pair<Int, Int> = Pair(first * scalar, second * scalar)
+
+fun Pair<Int, Int>.mirrorHorizontally(column: Int): Pair<Int, Int> = Pair(first, 2 * column - second)
+fun Pair<Int, Int>.mirrorVertically(row: Int): Pair<Int, Int> = Pair(2 * row - first, second)

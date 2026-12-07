@@ -12,8 +12,14 @@ class CharMatrix private constructor(private val data: Array<CharArray>) : Itera
 
     operator fun get(row: Int, col: Int): Char = data[row][col]
     operator fun get(row: Int): CharArray = data[row]
+    operator fun get(rowCol: Pair<Int, Int>): Char = data[rowCol.first][rowCol.second]
     fun getOrNull(row: Int, col: Int): Char? = data.getOrNull(row)?.getOrNull(col)
     fun getOrElse(row: Int, col: Int, fallback: Char): Char = data.getOrNull(row)?.getOrNull(col) ?: fallback
+
+    fun indexOf(ch: Char): Pair<Int, Int>? {
+        for (row in rowIndices) for (col in colIndices) if (this[row, col] == ch) return row to col
+        return null
+    }
 
     fun row(n: Int): CharArray = data[n]
     fun col(n: Int): CharArray = CharArray(rows) { this[it, n] }

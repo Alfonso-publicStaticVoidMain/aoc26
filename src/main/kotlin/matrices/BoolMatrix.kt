@@ -12,6 +12,7 @@ class BoolMatrix internal constructor(private val data: Array<BooleanArray> = ar
 
     operator fun get(row: Int, col: Int): Boolean = data[row][col]
     operator fun get(row: Int): BooleanArray = data[row]
+    operator fun get(rowCol: Pair<Int, Int>): Boolean = data[rowCol.first][rowCol.second]
     fun getOrNull(row: Int, col: Int): Boolean? = data.getOrNull(row)?.getOrNull(col)
     fun getOrElse(row: Int, col: Int, fallback: Boolean): Boolean = data.getOrNull(row)?.getOrNull(col) ?: fallback
 
