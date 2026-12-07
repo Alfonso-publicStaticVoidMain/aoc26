@@ -19,7 +19,7 @@ class BoolMatrix internal constructor(private val data: Array<BooleanArray> = ar
     fun row(n: Int): BooleanArray = data[n]
     fun col(n: Int): BooleanArray = BooleanArray(rows) { this[it, n] }
 
-    fun contains(bool: Boolean): Boolean {
+    operator fun contains(bool: Boolean): Boolean {
         for (i in this) if (bool == i) return true
         return false
     }
@@ -109,8 +109,13 @@ class BoolMatrix internal constructor(private val data: Array<BooleanArray> = ar
         if (rows != other.rows || cols != other.cols) throw IllegalArgumentException("Incompatible shapes ${this.shape} != ${other.shape}")
         else BoolMatrix(Array(rows) { row -> BooleanArray(cols) { col -> this[row, col] != other[row, col] } })
 
-    fun asIntMatrix(): IntMatrix =
-        IntMatrix.fromArraySkipValidation(Array(rows) { row -> IntArray(cols) { col -> if (this[row, col]) 1 else 0 } })
+    fun asIntMatrix(trueInt: Int = 1, falseInt: Int = 0): IntMatrix = IntMatrix.fromArraySkipValidation(
+        Array(rows) { row -> IntArray(cols) { col -> if (this[row, col]) trueInt else falseInt } }
+    )
+
+    fun asCharMatrix(trueChar: Char, falseChar: Char) = CharMatrix.fromArraySkipValidation(
+        Array(rows) { row -> CharArray(cols) { col -> if (this[row, col]) trueChar else falseChar } }
+    )
 
     fun countTrue(): Int = count { it }
     fun countFalse(): Int = count { !it }

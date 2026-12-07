@@ -12,8 +12,14 @@ class Matrix<T : Any> private constructor(private val data: Array<Array<T>>) : I
 
     operator fun get(row: Int, col: Int): T = data[row][col]
     operator fun get(row: Int): Array<T> = data[row]
+    operator fun get(rowCol: Pair<Int, Int>): T = data[rowCol.first][rowCol.second]
     fun getOrNull(row: Int, col: Int): T? = data.getOrNull(row)?.getOrNull(col)
     fun getOrElse(row: Int, col: Int, fallback: T): T = data.getOrNull(row)?.getOrNull(col) ?: fallback
+
+    fun indexOf(item: T): Pair<Int, Int>? {
+        for (row in rowIndices) for (col in colIndices) if (this[row, col] == item) return row to col
+        return null
+    }
 
     fun row(n: Int): Array<T> = data[n]
     fun col(n: Int): Array<T> = allocateArray(rows) { this[it, n] }
@@ -155,14 +161,15 @@ class Matrix<T : Any> private constructor(private val data: Array<Array<T>>) : I
 
     companion object {
         @Suppress("UNCHECKED_CAST")
-        private fun <E> allocateArray(size: Int, init: (Int) -> E): Array<E> {
+        @PublishedApi
+        internal fun <T> allocateArray(size: Int, init: (Int) -> T): Array<T> {
             val result = arrayOfNulls<Any>(size)
             for (index in 0 until size) result[index] = init(index)
-            return result as Array<E>
+            return result as Array<T>
         }
 
         @PublishedApi
-        internal fun <E> allocateMatrixArray(rows: Int, cols: Int, init: (row: Int, col: Int) -> E): Array<Array<E>> =
+        internal fun <T> allocateMatrixArray(rows: Int, cols: Int, init: (row: Int, col: Int) -> T): Array<Array<T>> =
             allocateArray(rows) { row -> allocateArray(cols) { col -> init(row, col) } }
 
         fun <T : Any> full(rows: Int, cols: Int, value: T): Matrix<T> {

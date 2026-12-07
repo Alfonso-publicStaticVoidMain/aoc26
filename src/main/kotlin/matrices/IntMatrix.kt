@@ -24,7 +24,7 @@ class IntMatrix private constructor(private val data: Array<IntArray>) : Iterabl
     fun row(n: Int): IntArray = data[n]
     fun col(n: Int): IntArray = IntArray(rows) { this[it, n] }
 
-    fun contains(n: Int): Boolean {
+    operator fun contains(n: Int): Boolean {
         for (i in this) if (n == i) return true
         return false
     }
