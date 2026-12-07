@@ -10,6 +10,7 @@ import kotlin.collections.forEachIndexed
 import kotlin.io.path.bufferedReader
 import kotlin.io.path.readLines
 import kotlin.io.path.Path
+import kotlin.math.abs
 
 val ONE_OR_MORE_WHITESPACE_REGEX = Regex("\\s+")
 
@@ -299,3 +300,6 @@ infix fun Pair<Int, Int>.mult(scalar: Int): Pair<Int, Int> = Pair(first * scalar
 
 fun Pair<Int, Int>.mirrorHorizontally(column: Int): Pair<Int, Int> = Pair(first, 2 * column - second)
 fun Pair<Int, Int>.mirrorVertically(row: Int): Pair<Int, Int> = Pair(2 * row - first, second)
+
+fun gcd(a: Int, b: Int): Int = if (b == 0) abs(a) else gcd(b, a % b)
+infix fun Int.gcd(other: Int): Int = if (other == 0) abs(this) else other.gcd(this % other)
