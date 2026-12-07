@@ -291,15 +291,15 @@ fun <T> List<T>.repeatAndTake(n: Int): List<T> {
 
 infix fun Pair<Int, Int>.plus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first + other.first, second + other.second)
 infix fun Pair<Int, Int>.plus(scalar: Int): Pair<Int, Int> = Pair(first + scalar, second + scalar)
+infix fun Int.plus(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this + vector.first, this + vector.second)
 
 infix fun Pair<Int, Int>.minus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first - other.first, second - other.second)
 infix fun Pair<Int, Int>.minus(scalar: Int): Pair<Int, Int> = Pair(first - scalar, second - scalar)
+operator fun Pair<Int, Int>.unaryMinus(): Pair<Int, Int> = Pair(-first, -second)
 
 infix fun Pair<Int, Int>.mult(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first * other.first, second * other.second)
 infix fun Pair<Int, Int>.mult(scalar: Int): Pair<Int, Int> = Pair(first * scalar, second * scalar)
+infix fun Int.mult(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this * vector.first, this * vector.second)
 
-fun Pair<Int, Int>.mirrorHorizontally(column: Int): Pair<Int, Int> = Pair(first, 2 * column - second)
-fun Pair<Int, Int>.mirrorVertically(row: Int): Pair<Int, Int> = Pair(2 * row - first, second)
-
-fun gcd(a: Int, b: Int): Int = if (b == 0) abs(a) else gcd(b, a % b)
+fun Int.Companion.gcd(a: Int, b: Int): Int = if (b == 0) abs(a) else gcd(b, a % b)
 infix fun Int.gcd(other: Int): Int = if (other == 0) abs(this) else other.gcd(this % other)
