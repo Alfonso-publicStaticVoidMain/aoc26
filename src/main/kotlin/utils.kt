@@ -301,5 +301,8 @@ infix fun Pair<Int, Int>.mult(other: Pair<Int, Int>): Pair<Int, Int> = Pair(firs
 infix fun Pair<Int, Int>.mult(scalar: Int): Pair<Int, Int> = Pair(first * scalar, second * scalar)
 infix fun Int.mult(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this * vector.first, this * vector.second)
 
+infix fun Pair<Int, Int>.div(scalar: Int): Pair<Int, Int> = Pair(first / scalar, second / scalar)
+// TODO: Igual lanzar excepción si la división no es exacta
+
 fun Int.Companion.gcd(a: Int, b: Int): Int = if (b == 0) abs(a) else gcd(b, a % b)
 infix fun Int.gcd(other: Int): Int = if (other == 0) abs(this) else other.gcd(this % other)
