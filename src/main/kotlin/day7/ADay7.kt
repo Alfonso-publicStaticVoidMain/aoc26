@@ -3,7 +3,7 @@ package day7
 import div
 import lines
 import minus
-import mult
+import times
 import plus
 import unaryMinus
 import kotlin.text.split
@@ -13,6 +13,10 @@ sealed interface PointDefinition
 data class Delta(val reference: String, val delta: Point2D) : PointDefinition
 data class MiddleSegment(val from: String, val to: String) : PointDefinition
 data class Projection(val from: String, val middle: String) : PointDefinition
+
+fun Iterable<PointDefinition>.deltas(): List<PointDefinition> = filterIsInstance<Delta>()
+fun Iterable<PointDefinition>.middles(): List<PointDefinition> = filterIsInstance<MiddleSegment>()
+fun Iterable<PointDefinition>.projections(): List<PointDefinition> = filterIsInstance<Projection>()
 
 fun parseCoords(str: String): Pair<Int, Int> =
     str.split(',')
@@ -47,6 +51,20 @@ fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<Strin
             val reference = split[2]
             val delta = parseCoords(split[1])
 
+            val existingDefinitions = definitionRegistry[name]
+
+            existingDefinitions
+                ?.mapNotNull { if (it is MiddleSegment && it.from == reference) it.to else null }
+                ?.forEach { to ->
+                    definitionRegistry.merge(name, listOf(Delta(to, -delta))) { l1, l2 -> l1 + l2 }
+                }
+
+            existingDefinitions
+                ?.mapNotNull { if (it is MiddleSegment && it.to == reference) it.from else null }
+                ?.forEach { from ->
+                    definitionRegistry.merge(name, listOf(Delta(from, -delta))) { l1, l2 -> l1 + l2 }
+                }
+
             definitionRegistry.merge(name, listOf(Delta(reference, delta))) { l1, l2 -> l1 + l2 }
             definitionRegistry.merge(reference, listOf(Delta(name, -delta))) { l1, l2 -> l1 + l2 }
         }
@@ -58,10 +76,23 @@ fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<Strin
                 .also { if (it.size != 3) throw RuntimeException("Invalid line $line, which is split in ${it.size} chunks when 3 were expected") }
 
             // ["D", "E", "B"]
-            // from <-> name <-> to
             val name = split[0]
             val from = split[1]
             val to = split[2]
+
+            val existingDefinitions = definitionRegistry[name]
+
+            existingDefinitions
+                ?.mapNotNull { if (it is Delta && it.reference == from) it.delta else null }
+                ?.forEach { delta ->
+                    definitionRegistry.merge(name, listOf(Delta(to, -delta))) { l1, l2 -> l1 + l2 }
+                }
+
+            existingDefinitions
+                ?.mapNotNull { if (it is Delta && it.reference == to) it.delta else null }
+                ?.forEach { delta ->
+                    definitionRegistry.merge(name, listOf(Delta(from, -delta))) { l1, l2 -> l1 + l2 }
+                }
 
             definitionRegistry.merge(name, listOf(MiddleSegment(from, to))) { l1, l2 -> l1 + l2 }
             definitionRegistry.merge(from, listOf(Projection(to, name))) { l1, l2 -> l1 + l2 }
@@ -70,6 +101,10 @@ fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<Strin
 
         else -> println("Line '$line' (${input.indexOf(line)}) doesn't satisfy the expected syntax. Skipping it.")
     } }
+
+    for ((name, definitions) in definitionRegistry) {
+
+    }
 
     return pointRegistry to definitionRegistry
 }
@@ -88,16 +123,16 @@ fun main() {
         for ((name, definitions) in definitionRegistry) {
             if (pointRegistry.contains(name)) continue
             for (def in definitions) when (def) {
-                is Delta -> pointRegistry[def.reference]?.also { pointRegistry[name] = it plus def.delta }
+                is Delta -> pointRegistry[def.reference]?.also { pointRegistry[name] = it + def.delta }
                 is MiddleSegment -> {
                     val fromPoint = pointRegistry[def.from] ?: continue
                     val toPoint = pointRegistry[def.to] ?: continue
-                    pointRegistry[name] = (fromPoint plus toPoint) div 2
+                    pointRegistry[name] = ((fromPoint + toPoint) / 2) ?: continue
                 }
                 is Projection -> {
                     val fromPoint = pointRegistry[def.from] ?: continue
                     val middlePoint = pointRegistry[def.middle] ?: continue
-                    pointRegistry[name] = (middlePoint mult 2) minus fromPoint
+                    pointRegistry[name] = (middlePoint * 2) - fromPoint
                     /*
                     (from + to) / 2 = middle
                     from + to = 2 * middle

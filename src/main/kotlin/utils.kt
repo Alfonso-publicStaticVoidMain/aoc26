@@ -252,7 +252,11 @@ inline fun <T> Iterable<Map<T, Double>>.mergeMapsToDouble(
     }
 
 /** Combines two Maps with Int values by applying the combinator function whenever a key is present in both. */
-inline fun <T> combineMapsToInt(first: Map<T, Int>, second: Map<T, Int>, combinator: (Int, Int) -> Int = { x, y -> x + y }): Map<T, Int> =
+inline fun <T> combineMapsToInt(
+    first: Map<T, Int>,
+    second: Map<T, Int>,
+    combinator: (Int, Int) -> Int = { x, y -> x + y }
+): Map<T, Int> =
     buildMap {
         putAll(first)
         for ((key, value) in second)
@@ -261,7 +265,11 @@ inline fun <T> combineMapsToInt(first: Map<T, Int>, second: Map<T, Int>, combina
     }
 
 /** Combines two Maps with Double values by applying the combinator function whenever a key is present in both. */
-inline fun <T> combineMapToDouble(first: Map<T, Double>, second: Map<T, Double>, combinator: (Double, Double) -> Double = { x, y -> x + y }): Map<T, Double> =
+inline fun <T> combineMapToDouble(
+    first: Map<T, Double>,
+    second: Map<T, Double>,
+    combinator: (Double, Double) -> Double = { x, y -> x + y }
+): Map<T, Double> =
     buildMap {
         putAll(first)
         for ((key, value) in second)
@@ -289,20 +297,21 @@ fun <T> List<T>.repeatAndTake(n: Int): List<T> {
     return List(n) { this[it % size] }
 }
 
-infix fun Pair<Int, Int>.plus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first + other.first, second + other.second)
-infix fun Pair<Int, Int>.plus(scalar: Int): Pair<Int, Int> = Pair(first + scalar, second + scalar)
-infix fun Int.plus(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this + vector.first, this + vector.second)
+infix operator fun Pair<Int, Int>.plus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first + other.first, second + other.second)
+infix operator fun Pair<Int, Int>.plus(scalar: Int): Pair<Int, Int> = Pair(first + scalar, second + scalar)
+infix operator fun Int.plus(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this + vector.first, this + vector.second)
 
-infix fun Pair<Int, Int>.minus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first - other.first, second - other.second)
-infix fun Pair<Int, Int>.minus(scalar: Int): Pair<Int, Int> = Pair(first - scalar, second - scalar)
+infix operator fun Pair<Int, Int>.minus(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first - other.first, second - other.second)
+infix operator fun Pair<Int, Int>.minus(scalar: Int): Pair<Int, Int> = Pair(first - scalar, second - scalar)
 operator fun Pair<Int, Int>.unaryMinus(): Pair<Int, Int> = Pair(-first, -second)
 
-infix fun Pair<Int, Int>.mult(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first * other.first, second * other.second)
-infix fun Pair<Int, Int>.mult(scalar: Int): Pair<Int, Int> = Pair(first * scalar, second * scalar)
-infix fun Int.mult(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this * vector.first, this * vector.second)
+infix operator fun Pair<Int, Int>.times(other: Pair<Int, Int>): Pair<Int, Int> = Pair(first * other.first, second * other.second)
+infix operator fun Pair<Int, Int>.times(scalar: Int): Pair<Int, Int> = Pair(first * scalar, second * scalar)
+infix operator fun Int.times(vector: Pair<Int, Int>): Pair<Int, Int> = Pair(this * vector.first, this * vector.second)
 
-infix fun Pair<Int, Int>.div(scalar: Int): Pair<Int, Int> = Pair(first / scalar, second / scalar)
-// TODO: Igual lanzar excepción si la división no es exacta
+infix operator fun Pair<Int, Int>.div(scalar: Int): Pair<Int, Int>? =
+    if (scalar == 0 || first % scalar != 0 || second % scalar != 0) null
+    else Pair(first / scalar, second / scalar)
 
 fun Int.Companion.gcd(a: Int, b: Int): Int = if (b == 0) abs(a) else gcd(b, a % b)
 infix fun Int.gcd(other: Int): Int = if (other == 0) abs(this) else other.gcd(this % other)
