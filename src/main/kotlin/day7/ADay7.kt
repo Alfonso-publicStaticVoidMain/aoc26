@@ -6,7 +6,12 @@ import minus
 import times
 import plus
 import unaryMinus
+import kotlin.collections.plus
 import kotlin.text.split
+
+fun Iterable<PointDefinition>.deltas(): List<PointDefinition> = filterIsInstance<Delta>()
+fun Iterable<PointDefinition>.middles(): List<PointDefinition> = filterIsInstance<MiddleSegment>()
+fun Iterable<PointDefinition>.projections(): List<PointDefinition> = filterIsInstance<Projection>()
 
 sealed interface PointDefinition
 
@@ -14,16 +19,12 @@ data class Delta(val reference: String, val delta: Point2D) : PointDefinition
 data class MiddleSegment(val from: String, val to: String) : PointDefinition
 data class Projection(val from: String, val middle: String) : PointDefinition
 
-fun Iterable<PointDefinition>.deltas(): List<PointDefinition> = filterIsInstance<Delta>()
-fun Iterable<PointDefinition>.middles(): List<PointDefinition> = filterIsInstance<MiddleSegment>()
-fun Iterable<PointDefinition>.projections(): List<PointDefinition> = filterIsInstance<Projection>()
-
 fun parseCoords(str: String): Pair<Int, Int> =
     str.split(',')
         .also { if (it.size != 2) throw RuntimeException("Invalid coordinates $str, which contain ${it.size} coordinates when 2 were expected") }
         .let { it[0].toInt() to it[1].toInt() }
 
-fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<String, List<PointDefinition>>> {
+fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, MutableMap<String, List<PointDefinition>>> {
     val pointRegistry: MutableMap<String, Point2D> = HashMap(input.size)
     val definitionRegistry: MutableMap<String, List<PointDefinition>> = HashMap(input.size)
 
@@ -51,20 +52,6 @@ fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<Strin
             val reference = split[2]
             val delta = parseCoords(split[1])
 
-            val existingDefinitions = definitionRegistry[name]
-
-            existingDefinitions
-                ?.mapNotNull { if (it is MiddleSegment && it.from == reference) it.to else null }
-                ?.forEach { to ->
-                    definitionRegistry.merge(name, listOf(Delta(to, -delta))) { l1, l2 -> l1 + l2 }
-                }
-
-            existingDefinitions
-                ?.mapNotNull { if (it is MiddleSegment && it.to == reference) it.from else null }
-                ?.forEach { from ->
-                    definitionRegistry.merge(name, listOf(Delta(from, -delta))) { l1, l2 -> l1 + l2 }
-                }
-
             definitionRegistry.merge(name, listOf(Delta(reference, delta))) { l1, l2 -> l1 + l2 }
             definitionRegistry.merge(reference, listOf(Delta(name, -delta))) { l1, l2 -> l1 + l2 }
         }
@@ -80,20 +67,6 @@ fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<Strin
             val from = split[1]
             val to = split[2]
 
-            val existingDefinitions = definitionRegistry[name]
-
-            existingDefinitions
-                ?.mapNotNull { if (it is Delta && it.reference == from) it.delta else null }
-                ?.forEach { delta ->
-                    definitionRegistry.merge(name, listOf(Delta(to, -delta))) { l1, l2 -> l1 + l2 }
-                }
-
-            existingDefinitions
-                ?.mapNotNull { if (it is Delta && it.reference == to) it.delta else null }
-                ?.forEach { delta ->
-                    definitionRegistry.merge(name, listOf(Delta(from, -delta))) { l1, l2 -> l1 + l2 }
-                }
-
             definitionRegistry.merge(name, listOf(MiddleSegment(from, to))) { l1, l2 -> l1 + l2 }
             definitionRegistry.merge(from, listOf(Projection(to, name))) { l1, l2 -> l1 + l2 }
             definitionRegistry.merge(to, listOf(Projection(from, name))) { l1, l2 -> l1 + l2 }
@@ -101,10 +74,6 @@ fun parseLines(input: List<String>): Pair<MutableMap<String, Point2D>, Map<Strin
 
         else -> println("Line '$line' (${input.indexOf(line)}) doesn't satisfy the expected syntax. Skipping it.")
     } }
-
-    for ((name, definitions) in definitionRegistry) {
-
-    }
 
     return pointRegistry to definitionRegistry
 }
@@ -117,17 +86,47 @@ fun main() {
     var shovelFound = false
     var xFound = false
 
+
     while (!shovelFound || !xFound) {
         val previousNames = pointRegistry.size
+        var defsAdded = false
 
         for ((name, definitions) in definitionRegistry) {
             if (pointRegistry.contains(name)) continue
             for (def in definitions) when (def) {
-                is Delta -> pointRegistry[def.reference]?.also { pointRegistry[name] = it + def.delta }
+                is Delta -> {
+                    pointRegistry[def.reference]?.also { pointRegistry[name] = it + def.delta }
+                    definitions
+                        .mapNotNull {
+                            if (it is MiddleSegment) when (def.reference) {
+                                it.from -> it.to
+                                it.to -> it.from
+                                else -> null
+                            }
+                            else null
+                        }
+                        .forEach {
+                            definitionRegistry.merge(name, listOf(Delta(it, -def.delta))) { l1, l2 -> l1 + l2 }
+                            defsAdded = true
+                        }
+                }
                 is MiddleSegment -> {
                     val fromPoint = pointRegistry[def.from] ?: continue
                     val toPoint = pointRegistry[def.to] ?: continue
                     pointRegistry[name] = ((fromPoint + toPoint) / 2) ?: continue
+                    definitions
+                        .mapNotNull {
+                            if (it is Delta) when (it.reference) {
+                                def.from -> def.to to it.delta
+                                def.to -> def.from to it.delta
+                                else -> null
+                            }
+                            else null
+                        }
+                        .forEach { (point, delta) ->
+                            definitionRegistry.merge(name, listOf(Delta(point, -delta))) { l1, l2 -> l1 + l2 }
+                            defsAdded = true
+                        }
                 }
                 is Projection -> {
                     val fromPoint = pointRegistry[def.from] ?: continue
@@ -153,7 +152,7 @@ fun main() {
             xFound = true
         }
 
-        if (previousNames == pointRegistry.size) break
+        if (previousNames == pointRegistry.size && !defsAdded) break
     }
 
     println("${pointRegistry.size} / ${definitionRegistry.size + pointRegistry.size} were found.")
